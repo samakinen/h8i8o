@@ -16,10 +16,13 @@
  * it, turns what it sends into telegrams, drives the pins from what it says,
  * and keeps the output states and the counters in flash.
  *
- * Programming button: a press toggles programming mode, which also ends by
+ * Programming button and LED: KNstaX's ProgrammingControls, the behaviour every
+ * KNstaX product shares. A press toggles programming mode, which also ends by
  * itself after 15 minutes. Held for 10 s the LED flashes fast; released while
  * it flashes, the device does a factory reset (KNstaX's factoryReset(): what
- * ETS's Master Reset 02h does). Held for 15 s, nothing happens.
+ * ETS's Master Reset 02h does). Held for 15 s, nothing happens. Every factory
+ * reset, from the button or from ETS, also erases the output and counter
+ * records (onFactoryReset).
  *
  * Bus power failure: SAVE releases every output at once, from the interrupt,
  * so the loads stop draining the bus capacitors; the loop then stores the
@@ -40,7 +43,7 @@
  * (docs/firmware.md).
  *
  * RTT commands (on the RTT terminal; all but b are one character):
- *   p  toggle programming mode (as the button does)
+ *   p  programming mode on, or off if it is on (as the button does)
  *   s  print statistics
  *   i  print the raw input levels
  *   1-8 toggle that output's switch value locally
@@ -73,6 +76,7 @@
 #include "knx/objects/object_persistence.hpp"
 #include "knx/physical/tpuart_medium_backend.hpp"
 #include "knx/platform/cooperative_platform.hpp"
+#include "knx/product/programming_controls.hpp"
 #if KNX_SECURE_ENABLED
 #include "knx/security/device_certificate.hpp"
 #include "knx/security/seeded_random.hpp"
@@ -265,8 +269,6 @@ void loadOrMakeFdsk() {
 
 // ── Channels ────────────────────────────────────────────────────────────────
 
-constexpr uint32_t kButtonDebounceMs = 50;
-
 InputChannel g_in[kChannels];
 OutputChannel g_out[kChannels];
 
@@ -367,7 +369,6 @@ uint8_t readLogicalInputs() {
 }
 
 InputDebounce g_inputs;
-Debounce g_button;
 uint8_t g_statusDirty = 0;  // output status objects to send
 uint8_t g_learn[kChannels]{};  // scene slots to learn, per output (OutputChannel::scene)
 
@@ -948,64 +949,42 @@ void followBusPower(const knx::physical::TpUartMediumBackend& backend, App& app,
     }
 }
 
-// ── Programming button ──────────────────────────────────────────────────────
+// ── Programming button and LED ──────────────────────────────────────────────
 
-constexpr uint32_t kFactoryResetHoldMs = 10000;   // held this long, the LED flashes ...
-constexpr uint32_t kFactoryResetWindowMs = 5000;  // ... and a release within this resets
-constexpr uint32_t kProgrammingModeTimeoutMs = 15u * 60u * 1000u;
-constexpr uint32_t kFlashPeriodMs = 100;
-
-struct ButtonState {
-    uint32_t pressedAt = 0;
-    bool armed = false;      // a release now is a factory reset
-    bool cancelled = false;  // held past the window
-    bool progMode = false;
-    uint32_t progModeSince = 0;
-};
-ButtonState g_buttonState;
+knx::product::ProgrammingControls g_controls;
 
 template <typename App>
 void followButton(App& app, uint32_t now) {
-    const uint8_t changed = g_button.update(board_button_pressed() ? 1u : 0u, now, kButtonDebounceMs);
-    const bool pressed = g_button.stable == 1u;
-    if ((changed & 1u) != 0u && pressed) {
-        rlog() << "button";
-        app.toggleProgrammingMode();
-        g_buttonState.pressedAt = now;
-        g_buttonState.armed = false;
-        g_buttonState.cancelled = false;
-    } else if ((changed & 1u) != 0u && g_buttonState.armed) {
-        rlog() << "factory reset";
-        g_buttonState.armed = false;
-        (void)g_flashLog.erase(kOutputStateKey);
-        (void)g_flashLog.erase(kCounterKey);
-        g_factoryReset = true;
-        const auto reset = app.factoryReset();  // restarts the device when it succeeds
-        g_factoryReset = false;
-        rlog() << "factory reset failed: " << static_cast<uint32_t>(reset.error());
-        board_set_led(app.isProgrammingModeActive());
-    } else if (pressed && !g_buttonState.cancelled) {
-        const uint32_t held = now - g_buttonState.pressedAt;
-        if (held >= kFactoryResetHoldMs + kFactoryResetWindowMs) {
-            g_buttonState.armed = false;
-            g_buttonState.cancelled = true;
-            board_set_led(app.isProgrammingModeActive());
-            rlog() << "factory reset not armed: held too long";
-        } else if (held >= kFactoryResetHoldMs) {
-            if (!g_buttonState.armed) rlog() << "factory reset armed: release the button";
-            g_buttonState.armed = true;
-            board_set_led(((held / kFlashPeriodMs) & 1u) == 0u);
+    using knx::product::ProgrammingControlsEvent;
+    const auto event = g_controls.update(board_button_pressed(), app.isProgrammingModeActive(), now);
+    if (event != ProgrammingControlsEvent::None) rlog() << knx::product::programmingControlsEventName(event);
+    switch (event) {
+        case ProgrammingControlsEvent::EnterProgrammingMode: app.requestProgrammingMode(true); break;
+        case ProgrammingControlsEvent::LeaveProgrammingMode:
+        case ProgrammingControlsEvent::ProgrammingModeTimedOut: app.requestProgrammingMode(false); break;
+        case ProgrammingControlsEvent::FactoryReset:
+            // Restarts the device when it succeeds; onFactoryReset erases our records first.
+            if (const auto reset = app.factoryReset(); reset.isError()) {
+                rlog() << "factory reset failed: " << static_cast<uint32_t>(reset.error());
+            }
+            break;
+        default: break;
+    }
+    board_set_led(g_controls.ledOn(now));
+}
+
+// Every factory reset, the button's or ETS's Master Reset 02h/07h: the
+// records the firmware keeps beside the stack's go too, and the restart that
+// follows must not store them again.
+void onFactoryReset() {
+    g_factoryReset = true;
+    for (const uint16_t key : {kOutputStateKey, kCounterKey}) {
+        const auto erased = g_flashLog.erase(key);
+        if (erased.isError() && erased.error() != knx::util::ErrorCode::NotFound) {
+            rlog() << "record not erased: " << static_cast<uint32_t>(erased.error());
         }
     }
-
-    // Programming mode ends by itself, however it was turned on.
-    const bool progMode = app.isProgrammingModeActive();
-    if (progMode && !g_buttonState.progMode) g_buttonState.progModeSince = now;
-    g_buttonState.progMode = progMode;
-    if (progMode && now - g_buttonState.progModeSince >= kProgrammingModeTimeoutMs) {
-        rlog() << "programming mode timed out";
-        app.requestProgrammingMode(false);
-    }
+    rlog() << "factory reset: output and counter records erased";
 }
 
 // ── Start-up and main loop ──────────────────────────────────────────────────
@@ -1090,10 +1069,8 @@ using Backend = knx::physical::TpUartMediumBackend;
         loadConfig(parameters);
         rlog() << "parameters changed";
     });
-    bindings.onLifecycleChanged([](DeviceLifecycleState state) {
-        board_set_led(state == DeviceLifecycleState::Commissioning);
-        rlog() << "lifecycle: " << lifecycleText(state);
-    });
+    bindings.onLifecycleChanged([](DeviceLifecycleState state) { rlog() << "lifecycle: " << lifecycleText(state); });
+    bindings.onFactoryReset([]() { onFactoryReset(); });
     CommissionedProductOptions options{};
     options.mediumBackend = std::unique_ptr<knx::physical::Tp1MediumBackend>(backend);
 #if KNX_SECURE_ENABLED
@@ -1215,7 +1192,7 @@ template <typename App>
     if (collectBurstCommand(c)) return;
 #endif
     if (c == 'p') {
-        app.toggleProgrammingMode();
+        app.requestProgrammingMode(!app.isProgrammingModeActive());
     } else if (c == 's') {
         printBackend(backend);
     } else if (c == 'i') {

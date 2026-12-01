@@ -220,7 +220,7 @@ tools/scripts/rtt_console.sh build/logs/session.log 30 "1:a 2:s"
 
 | Command | Action |
 |---|---|
-| `p` | Toggle programming mode, as the button does |
+| `p` | Programming mode on, or off if it is on, as the button does |
 | `s` | Statistics: TP-UART frames, acknowledges, confirmations, errors, erases in busy mode, USART counters, heap high-water mark, stack peak and reserve |
 | `i` | Raw input pin levels (DI1 first) and the button |
 | `1`–`8` | Toggle that output's switch value locally, as a switch telegram would (delays, staircase and so on apply), and send its status |
@@ -288,16 +288,22 @@ firmware gets ahead of that:
 
 | Press | Effect |
 |---|---|
-| Short | Toggles programming mode (on the press). The LED shows it |
-| Held 10 s | The LED flashes fast: released now, the device does a factory reset |
+| Pressed and released before 10 s | Programming mode on, or off if it is on (at the release). The LED shows it |
+| Held 10 s | The LED flashes fast (5 Hz): released now, the device does a factory reset |
 | Held 15 s | Nothing: the factory reset is not armed any more, and the LED shows programming mode again |
+
+Programming mode also ends by itself 15 minutes after it came on, by the button or by ETS. A
+button held down at start is ignored until it is released. This is KNstaX's
+`ProgrammingControls`, the behaviour every KNstaX product shares; the firmware samples the
+button every millisecond, applies what it returns and drives the LED from it.
 
 The factory reset is KNstaX's `factoryReset()`: what ETS's Master Reset with erase code 02h
 does (individual address 15.15.255, empty tables, default parameters, the authorisation
 and Data Secure keys back to ex-factory), then a restart. It is not a flash erase: a Master
 Reset keeps the Data Secure sending sequence number, which a secured device must never reuse.
-The firmware also erases its output and counter records. The first press of the hold toggles programming
-mode, as any press does; the restart clears it.
+Every factory reset, the button's and ETS's Master Reset with erase code 02h or 07h, also
+erases the output and counter records (the product's `onFactoryReset` binding), and the
+restart that follows does not store them again.
 
 Programming mode ends by itself after 15 minutes, however it was turned on.
 

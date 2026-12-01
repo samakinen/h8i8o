@@ -47,12 +47,4 @@ TEST(each_input_has_its_own_time)
     CHECK_EQ(d.update(0x03, now, hold), 0x02);
 }
 
-TEST(button_debounce)
-{
-    Debounce b;
-    CHECK_EQ(b.update(1, 0, 50), 0);
-    CHECK_EQ(b.update(1, 49, 50), 0);
-    CHECK_EQ(b.update(1, 50, 50), 1);
-}
-
 int main() { return h8i8o::test::run(); }

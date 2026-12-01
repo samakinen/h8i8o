@@ -214,13 +214,15 @@ The **central switch** object (1.001) switches every output set to follow it.
 
 ## Programming button and LED
 
-- A press of the programming button toggles programming mode. Press it **once** when ETS
-  asks: a second press ends programming mode before ETS has written the address.
+- Press and release the programming button: programming mode goes on, or off if it was on.
+  Press it **once** when ETS asks: a second press ends programming mode before ETS has written
+  the address.
 - The LED is on while programming mode is on, and off otherwise.
-- Programming mode ends when the button is pressed again, when the device restarts, or by
-  itself after 15 minutes.
+- Programming mode ends when the button is pressed again, when ETS ends it, when the device
+  restarts, or by itself after 15 minutes.
 - **Factory reset**: hold the button for 10 seconds, until the LED flashes fast, and release
   it while it flashes (within 5 seconds). Held longer, nothing happens.
+- A button held down while the device starts is ignored until it is released.
 
 ## Commissioning with ETS6
 
@@ -259,7 +261,8 @@ device returns to its factory state and restarts: address 15.15.255, no group ad
 associations, default parameters, no stored output states or counts. It is the reset ETS does
 with a Master Reset (erase code 02h), so it keeps what that keeps, such as the KNX Data
 Secure sequence number. The device is back on its Factory Tool Key with Data Secure off, and
-its device certificate is unchanged.
+its device certificate is unchanged. A Master Reset from ETS with erase code 02h or 07h
+clears the stored output states and counts as well.
 
 Erasing the whole flash with the debug probe and programming the firmware again also works
 ([README](../README.md#flash-the-board)), but it is not the same for KNX Data Secure: the
