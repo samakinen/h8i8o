@@ -77,6 +77,7 @@
 #include "knx/physical/tpuart_medium_backend.hpp"
 #include "knx/platform/cooperative_platform.hpp"
 #include "knx/product/programming_controls.hpp"
+#include "knx/product/sending_gate.hpp"
 #if KNX_SECURE_ENABLED
 #include "knx/security/device_certificate.hpp"
 #include "knx/security/seeded_random.hpp"
@@ -372,9 +373,9 @@ InputDebounce g_inputs;
 uint8_t g_statusDirty = 0;  // output status objects to send
 uint8_t g_learn[kChannels]{};  // scene slots to learn, per output (OutputChannel::scene)
 
-// Sending starts once the device is operational and its start delay is over.
-bool g_sending = false;
-uint32_t g_startedAt = 0;
+// Sending starts once the device is operational and its start delay is over
+// (followSending). Started at the end of startDevice().
+knx::product::SendingGate g_gate;
 
 // ── Bus power ───────────────────────────────────────────────────────────────
 // The stack debounces SAVE (20 ms down, 200 ms up) and reports the link state;
@@ -596,7 +597,7 @@ public:
     explicit BusSink(App& app) : _app(app) {}
 
     void send(uint8_t channel, InObject object, uint32_t value) override {
-        if (!g_sending) return;  // the logic keeps its state; nothing is sent yet
+        if (!g_gate.sending()) return;  // the logic keeps its state; nothing is sent yet
         knx::util::Result<void> result = knx::util::Result<void>::ok();
         switch (object) {
             case InObject::A:
@@ -655,19 +656,17 @@ void applyPolicies(App& app) {
     app.setTelegramRateLimit(limit);
 }
 
-// Allocates the policy slot of every object that can send cyclically: a
-// non-inert policy does, so it must happen before the heap is locked.
+// Reserves the policy slot of every object that can send cyclically, before
+// the heap is locked: the first policy that is not inert allocates it.
 template <typename App>
 void reservePolicies(App& app) {
-    application::GroupObjectTransmitPolicy reserve{};
-    reserve.cyclicIntervalMs = 0xFFFFFFFFu;
     for (unsigned ch = 0; ch < kChannels; ++ch) {
-        (void)app.setTransmitPolicy(inPort(ch, InSlot::A), reserve);
+        (void)app.reserveTransmitPolicy(inPort(ch, InSlot::A));
 #if H8I8O_INPUT_COUNTER
-        (void)app.setTransmitPolicy(inPort(ch, InSlot::E), reserve);
+        (void)app.reserveTransmitPolicy(inPort(ch, InSlot::E));
 #endif
     }
-    (void)app.setTransmitPolicy(kInOperationPort, reserve);
+    (void)app.reserveTransmitPolicy(kInOperationPort);
     applyPolicies(app);
 }
 
@@ -927,7 +926,9 @@ void followBusPower(const knx::physical::TpUartMediumBackend& backend, App& app,
         rlog() << "power fail warning (SAVE edge), outputs released";
         storeOutputs("power fail");
         storeCounters("power fail");
-        app.requestPowerFailSave();  // the stack's own state (Data Secure sequence numbers)
+        // The stack's own state (Data Secure sequence numbers). The stack asks
+        // for it too, at the debounced loss 20 ms later; this is the head start.
+        app.requestPowerFailSave();
     }
     const bool failing = board_bus_power_failing();
     if (failing && !g_saveAsserted) {  // asserted without an edge seen (at start)
@@ -997,15 +998,18 @@ void onFactoryReset() {
 // (docs/data-secure.md, "What Data Secure protects").
 template <typename App>
 [[gnu::noinline]] void printCertificate(App& app) {
-    const auto serial = app.deviceObject().getSerialNumber();
-    if (serial.size() != 6u) {
+    const auto status = app.deviceCertificateStatus(g_fdsk);
+    if (status == knx::security::DeviceCertificateStatus::NoSerialNumber) {
         rlog() << "device certificate: no serial number";
         return;
     }
+    const auto serial = app.deviceObject().getSerialNumber();
     const auto text = knx::security::formatDeviceCertificate(std::span<const uint8_t, 6>(serial.data(), 6), g_fdsk);
     rlog() << "device certificate " << text.data();
     rlog() << "data secure " << (app.isSecurityEnabled() ? "on" : "off") << ", tool key "
-           << (app.toolKeyInForceIs(g_fdsk) ? "FDSK" : "from ETS (the FDSK is back after a factory reset)");
+           << (status == knx::security::DeviceCertificateStatus::Valid
+                   ? "FDSK"
+                   : "from ETS (the FDSK is back after a factory reset)");
 }
 #endif
 
@@ -1112,29 +1116,21 @@ using Backend = knx::physical::TpUartMediumBackend;
 #if KNX_SECURE_ENABLED
     printCertificate(*app);
 #endif
-    g_startedAt = board_millis();
+    g_gate.start(board_millis(), static_cast<uint32_t>(g_config.startDelayS) * 1000u);
     backendOut = backend;
     return app;
 }
 
-// Sending starts once the device is operational and its start delay is over:
-// then, once per start, the inputs that send after a start do, and "in
-// operation" starts. Programming mode stops sending; leaving it resumes
-// without repeating those.
-bool g_startSendsDone = false;
-
+// Sending starts once the device is operational and its start delay is over
+// (KNstaX's SendingGate): then, once per start, the inputs that send after a
+// start do, and "in operation" starts. Programming mode stops sending; leaving
+// it resumes without repeating those.
 template <typename App>
 [[gnu::noinline]] void followSending(App& app, BusSink<App>& sink, uint32_t now) {
-    const bool operational = app.lifecycleState() == DeviceLifecycleState::Operational;
-    if (!operational) {
-        g_sending = false;
-        return;
-    }
-    if (g_sending || now - g_startedAt < static_cast<uint32_t>(g_config.startDelayS) * 1000u) return;
-    g_sending = true;
+    const auto step = g_gate.update(now, app.lifecycleState() == DeviceLifecycleState::Operational);
+    if (!step.startedSending) return;
     rlog() << "sending";
-    if (g_startSendsDone) return;
-    g_startSendsDone = true;
+    if (!step.firstSinceStart) return;
     for (unsigned ch = 0; ch < kChannels; ++ch) g_in[ch].sendAfterStart(((g_inputs.stable >> ch) & 1u) != 0u, sink);
     if (g_config.heartbeatS != 0u) (void)app.publish(kInOperationPort, true);
 }
@@ -1262,7 +1258,7 @@ int main() {
             lastTick = now;
             serviceTick(*app, *backend, sink, now);
         }
-        if (g_statusDirty != 0u && g_sending) {
+        if (g_statusDirty != 0u && g_gate.sending()) {
             publishStatus(*app);
         }
         if (const int c = rtt_read_char(); c >= 0) {

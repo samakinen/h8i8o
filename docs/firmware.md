@@ -279,7 +279,8 @@ firmware gets ahead of that:
    [hardware.md](hardware.md#observed-behaviour-of-the-parts)).
 2. The main loop stores the outputs' switch values and the counters (Persistence, above) and
    asks KNstaX to save its own power-fail state (`requestPowerFailSave()`; with Data Secure,
-   the sequence numbers). The pins stay released while `SAVE` is low; the channel logic keeps
+   the sequence numbers). KNstaX also does that by itself when the loss is debounced, 20 ms
+   later; the edge gives it a head start. The pins stay released while `SAVE` is low; the channel logic keeps
    running, so a command that arrives meanwhile still counts.
 3. If `SAVE` goes high again before the supply gives out, the pins follow the channel logic
    again.

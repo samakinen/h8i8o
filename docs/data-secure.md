@@ -31,8 +31,9 @@ still open.
   which makes every seeding different whatever the noise (KNstaX's
   `knx::security::SeededRandom`).
 - **Sequence numbers**: the sending number is reserved ahead in flash, and the partners' last
-  valid numbers are saved at least every 15 minutes and at the `SAVE` warning of a bus power
-  failure (`requestPowerFailSave()`).
+  valid numbers are saved at least every 15 minutes and when the bus power fails: at the
+  `SAVE` edge (`requestPowerFailSave()`), and again by KNstaX itself once the loss is
+  debounced.
 - **Security Mode** belongs to ETS: the device starts with it off and plain commissioning
   still works; ETS switches it on at the end of a secure download.
 - **Services ETS uses with a secure device**, which KNstaX switches on with Data Secure: the
