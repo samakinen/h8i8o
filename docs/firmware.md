@@ -132,18 +132,20 @@ Use in application version 5, built with Arm GNU Toolchain 13.2.Rel1:
 | Objects | 74 | 90 |
 | Image (of 122,880 B) | 121,032 B (1,848 B free) | 101,048 B (21,832 B free) |
 | Static RAM besides the 5 KiB stack | 2,096 B | 2,040 B |
-| Heap after start | about 11.5 KB, **estimated** | about 10 KB, **estimated** |
+| Heap after start | 12,320 B, measured | about 10 KB, **estimated** |
 
 Ubuntu's toolchain (the Docker image in `tools/docker`) builds a larger image than the Arm
 GNU Toolchain these figures are from: version 4 was 1,244 B larger there. `standard` keeps
 about 1.8 KB free for that reason; check the `FLASH` line of a Docker build.
 
 The static RAM grew by about 800 B over version 4, almost all of it the channel logic (eight
-inputs and eight outputs). The heap figure is estimated from version 4's measured 9,744 B and
-what version 5 adds: 50 more objects (about 14 B each), their bindings (8 B each), the
-transmit policy slots of the cyclic objects, and the 332-octet parameter image. That leaves
-about 1.7 KB between the heap and the end of RAM in `standard`. Measure it with `s` on the
-board before relying on it.
+inputs and eight outputs). The `standard` heap was measured with `s` on the board after a
+secure ETS6 download and secured group traffic: 12,320 B, of which 12,088 B are taken before
+any download. With a Docker build's 7,248 B of static RAM and stack, that leaves 912 B
+between the heap and the end of RAM, about half what the estimate from version 4 had left.
+The stack peak was 3,372 B of the 5,120 B reserve. The `extended` heap is still an estimate
+(version 4's 9,744 B plus the 50 more objects, their bindings, the transmit policy slots and
+the parameter image).
 
 Version 4 (Data Secure, before the channel functions), measured on the board: image
 118,396 B, static RAM 1,304 B (4,504 B with `H8I8O_TRACE`), 9,744 B of heap, and a 3,388 B
@@ -266,7 +268,9 @@ shows:
 | `DO <bits>` | The output pins changed (DO1 first, 1 = energised) |
 
 The last `pf` line the host receives after the bus is disconnected is how long the device
-runs on its capacitors, to within the host's RTT polling interval. The statistics (`s`)
+runs on its capacitors, to within the host's RTT polling interval. Measured on the board over
+four bus cuts (the connector pulled, the supply's reset button): 235 to 383 ms, of which
+storing the output states takes less than a millisecond. The statistics (`s`)
 count the warnings (`pfw`).
 
 ## Bus power failure

@@ -51,10 +51,12 @@ group telegrams. Before you use it, note that:
   pin map and are assumed to behave the same. The ratings of the input and output stages, and
   what the I/O board connects to them, are not characterised: check yours before connecting
   loads, especially mains loads.
-- **The channel functions of application version 5 have not run on a board yet.** They are
-  tested on the host, and both variants build and produce schema-valid product files; the
-  ETS6 import, the downloads and the heap after start still need checking on the board
-  ([docs/application.md](docs/application.md#checking-a-download-on-the-board)).
+- **Application version 5 has run on the board with ETS6** (`standard`): the import, secure
+  commissioning, full and partial downloads, inputs and outputs on secured and plain group
+  addresses, and both restart states after a bus power cut. Of the channel functions only the
+  default ones (Switch) were operated there; the others are tested on the host
+  ([docs/application.md](docs/application.md#checking-a-download-on-the-board)). The
+  `extended` variant has not been downloaded with ETS6.
 - KNX Data Secure (application version 4) has run on the board with ETS6 (secure
   commissioning, a secured download, secured group communication). It protects the bus, not a
   device in someone's hands; [docs/data-secure.md](docs/data-secure.md) explains that and lists

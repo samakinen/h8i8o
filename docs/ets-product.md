@@ -44,9 +44,8 @@ outside Docker packs by itself. Kaenx-Creator also imports either XML file and e
 `.knxprod`.
 
 Then import the `.knxprod` into ETS6 and add "H8i8o 8 inputs 8 outputs" (or the extended one)
-to a project. Application version 4 was tested with ETS6 and OpenKNXproducer 4.3.12; version
-5, with its conditional objects, packs and signs with the same OpenKNXproducer but has not
-been imported into ETS6 yet.
+to a project. Application versions 4 and 5 (`standard`) were tested with ETS6 and
+OpenKNXproducer 4.3.12: import, secure commissioning and download.
 
 The product uses the example manufacturer ID 0x00FA, which ETS shows as "KNX Association".
 The file declares the product as registered so that ETS imports it; it is not registered
