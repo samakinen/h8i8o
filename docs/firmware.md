@@ -208,7 +208,7 @@ Programming (writing half-words) is short and runs from flash with interrupts en
 | Manufacturer ID | 0x00FA (KNstaX's example ID; see the README) |
 | Serial number | 0x00FA followed by 32 bits hashed (FNV-1a) from the MCU's 96-bit unique ID |
 | Mask version | 0x07B0 (System B) |
-| Application | version 5; number 1 (`standard`) or 2 (`extended`), from the variant |
+| Application | version 6; number 1 (`standard`) or 2 (`extended`), from the variant |
 | Hardware type | 1 (`standard`) or 2 (`extended`), from the variant |
 
 ## Diagnostics over RTT

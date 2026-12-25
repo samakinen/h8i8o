@@ -1,12 +1,12 @@
 # The ETS application
 
-What the device does on the KNX bus, and how ETS configures it. Application version 5, in two
+What the device does on the KNX bus, and how ETS configures it. Application version 6, in two
 build variants ([firmware.md](firmware.md#build-variants)):
 
 | Variant | Application | KNX Data Secure | Functions |
 |---|---|---|---|
-| `standard` | `M-00FA_A-0001-05`, "H8i8o 8 inputs 8 outputs" | yes | all but the counters, output scenes and forced operation, marked *extended* below |
-| `extended` | `M-00FA_A-0002-05`, "H8i8o 8 inputs 8 outputs, extended" | no | all |
+| `standard` | `M-00FA_A-0001-06`, "H8i8o 8 inputs 8 outputs" | yes | all but the counters, output scenes and forced operation, marked *extended* below |
+| `extended` | `M-00FA_A-0002-06`, "H8i8o 8 inputs 8 outputs, extended" | no | all |
 
 Each input and each output has a **function**, chosen on its parameter page. ETS shows only
 the parameters and objects that function uses, each object with the datapoint type the
@@ -268,6 +268,13 @@ Erasing the whole flash with the debug probe and programming the firmware again 
 ([README](../README.md#flash-the-board)), but it is not the same for KNX Data Secure: the
 device loses its sequence number and makes a new Factory Tool Key, so it has a new device
 certificate, and ETS must be given the new one.
+
+### Updating from application version 5
+
+Version 6 has the same objects and parameters; its product file also states the default content
+of the parameter memory. The device keeps its address, links and parameters through the firmware
+update. Import the new product file, change the device's application program in the ETS project
+to version 6 and download it.
 
 ### Updating from application version 4
 

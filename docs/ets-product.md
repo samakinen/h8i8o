@@ -21,8 +21,8 @@ The variants:
 
 | Variant | Application | Objects | Parameters | Data Secure |
 |---|---|---:|---:|---|
-| `standard` | `M-00FA_A-0001-05`, "H8i8o 8 inputs 8 outputs" | 74 | 283 on 17 pages | yes (64 group keys, 16 senders, 2 point-to-point keys) |
-| `extended` | `M-00FA_A-0002-05`, "H8i8o 8 inputs 8 outputs, extended" | 90 | 347 on 25 pages | no |
+| `standard` | `M-00FA_A-0001-06`, "H8i8o 8 inputs 8 outputs" | 74 | 283 on 17 pages | yes (64 group keys, 16 senders, 2 point-to-point keys) |
+| `extended` | `M-00FA_A-0002-06`, "H8i8o 8 inputs 8 outputs, extended" | 90 | 347 on 25 pages | no |
 
 Each object a channel's function uses is shown by ETS through an object view
 (`kObjectViews` in `app/product.hpp`): one `ComObjectRef` per function, inside a `<choose>`
