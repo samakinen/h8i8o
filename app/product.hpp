@@ -146,25 +146,25 @@ inline constexpr Port kInOperationPort = static_cast<Port>(kDeviceBase + 1u);
 // The port kinds. Nothing is persisted by the stack: inputs mirror hardware,
 // and the outputs keep their own record (app/main.cpp).
 template <Port P, FixedString Key, FixedString Name>
-using InA = StateInOutPort<P, bool, Key, Name, application::dptids::Switch, false>;
+using InA = StateInOutPort<P, Key, Name, application::dpt::Switch, false>;
 template <Port P, FixedString Key, FixedString Name>
-using InB = StatePort<P, bool, Key, Name, application::dptids::Switch, false>;
+using InB = StatePort<P, Key, Name, application::dpt::Switch, false>;
 template <Port P, FixedString Key, FixedString Name>
-using InC = StatePort<P, application::Dpt3Value, Key, Name, application::dptids::Dimming, false>;
+using InC = StatePort<P, Key, Name, application::dpt::Dimming, false>;
 template <Port P, FixedString Key, FixedString Name>
-using InD = StatePort<P, uint8_t, Key, Name, application::dptids::Level, false>;
+using InD = StatePort<P, Key, Name, application::dpt::Level, false>;
 template <Port P, FixedString Key, FixedString Name>
-using InE = StateInOutPort<P, uint32_t, Key, Name, application::dptids::Unsigned32, false>;
+using InE = StateInOutPort<P, Key, Name, application::dpt::Unsigned32, false>;
 template <Port P, FixedString Key, FixedString Name>
-using LockPort = CommandPort<P, bool, Key, Name, application::dptids::Switch>;
+using LockPort = CommandPort<P, Key, Name, application::dpt::Switch>;
 template <Port P, FixedString Key, FixedString Name>
-using OutS = CommandPort<P, bool, Key, Name, application::dptids::Switch>;
+using OutS = CommandPort<P, Key, Name, application::dpt::Switch>;
 template <Port P, FixedString Key, FixedString Name>
-using OutT = StatePort<P, bool, Key, Name, application::dptids::Switch, false>;
+using OutT = StatePort<P, Key, Name, application::dpt::Switch, false>;
 template <Port P, FixedString Key, FixedString Name>
-using OutF = CommandPort<P, application::Dpt2Value, Key, Name, application::dptids::Controlled1Bit>;
+using OutF = CommandPort<P, Key, Name, application::dpt::Controlled1Bit>;
 template <Port P, FixedString Key, FixedString Name>
-using OutV = CommandPort<P, uint8_t, Key, Name, application::dptids::Level>;
+using OutV = CommandPort<P, Key, Name, application::dpt::Level>;
 
 // One channel's ports, in object number order. n is the 1-based channel.
 #if H8I8O_INPUT_DIMMING
@@ -492,7 +492,7 @@ struct ObjectViewList {
     size_t count{0};
 
     constexpr void add(Port port, uint16_t instance, params::Condition visible, std::string_view function,
-                       views::DatapointType dpt)
+                       application::DptDescriptor dpt)
     {
         views[count++] = views::ObjectView{
             static_cast<uint16_t>(port),
@@ -506,50 +506,50 @@ consteval ObjectViewList buildObjectViews()
     using O = OutputFunction;
     ObjectViewList list;
     for (uint16_t ch = 0; ch < kChannels; ++ch) {
-        const auto in = [&](InSlot slot, F function, std::string_view text, views::DatapointType dpt) {
+        const auto in = [&](InSlot slot, F function, std::string_view text, application::DptDescriptor dpt) {
             list.add(inPort(ch, slot), ch, params::when<In::Function>(function), text, dpt);
         };
-        in(InSlot::A, F::Switch, "Switch", {1, 1});
-        in(InSlot::A, F::Alarm, "Alarm", {1, 5});
-        in(InSlot::A, F::WindowDoor, "Window or door", {1, 19});
-        in(InSlot::A, F::Occupancy, "Presence", {1, 18});
-        in(InSlot::A, F::OpenClose, "Open/close", {1, 9});
-        in(InSlot::A, F::ShortLong, "Short press", {1, 1});
-        in(InSlot::B, F::ShortLong, "Long press", {1, 1});
+        in(InSlot::A, F::Switch, "Switch", application::dpt::Switch::descriptor);
+        in(InSlot::A, F::Alarm, "Alarm", application::dpt::Alarm::descriptor);
+        in(InSlot::A, F::WindowDoor, "Window or door", application::dpt::WindowDoor::descriptor);
+        in(InSlot::A, F::Occupancy, "Presence", application::dpt::Occupancy::descriptor);
+        in(InSlot::A, F::OpenClose, "Open/close", application::dpt::OpenClose::descriptor);
+        in(InSlot::A, F::ShortLong, "Short press", application::dpt::Switch::descriptor);
+        in(InSlot::B, F::ShortLong, "Long press", application::dpt::Switch::descriptor);
         if (kInputDimming) {
-            in(InSlot::A, F::Dimming, "Switch", {1, 1});
-            in(InSlot::C, F::Dimming, "Dimming", {3, 7});
+            in(InSlot::A, F::Dimming, "Switch", application::dpt::Switch::descriptor);
+            in(InSlot::C, F::Dimming, "Dimming", application::dpt::Dimming::descriptor);
         }
         if (kInputShutter) {
-            in(InSlot::A, F::Shutter, "Move", {1, 8});
-            in(InSlot::B, F::Shutter, "Stop/step", {1, 7});
+            in(InSlot::A, F::Shutter, "Move", application::dpt::UpDown::descriptor);
+            in(InSlot::B, F::Shutter, "Stop/step", application::dpt::Step::descriptor);
         }
         if (kInputValue) {
-            in(InSlot::D, F::Value, "Value", {5, 10});
-            in(InSlot::D, F::Percent, "Percentage", {5, 1});
-            in(InSlot::D, F::Scene, "Scene", {18, 1});
+            in(InSlot::D, F::Value, "Value", application::dpt::Level::descriptor);
+            in(InSlot::D, F::Percent, "Percentage", application::dpt::Percent::descriptor);
+            in(InSlot::D, F::Scene, "Scene", application::dpt::SceneControl::descriptor);
         }
         if (kInputCounter) {
-            in(InSlot::E, F::Counter, "Pulses", {12, 1});
-            in(InSlot::E, F::EnergyCounter, "Energy", {13, 10});
+            in(InSlot::E, F::Counter, "Pulses", application::dpt::Value4Ucount::descriptor);
+            in(InSlot::E, F::EnergyCounter, "Energy", application::dpt::Energy::descriptor);
         }
-        list.add(inPort(ch, InSlot::L), ch, params::when<In::Lock>(Use::Enabled), "Lock (1 = locked)", {1, 1});
+        list.add(inPort(ch, InSlot::L), ch, params::when<In::Lock>(Use::Enabled), "Lock (1 = locked)", application::dpt::Switch::descriptor);
 
         const auto out = [&](OutSlot slot, params::Condition visible, std::string_view text,
-                             views::DatapointType dpt) { list.add(outPort(ch, slot), ch, visible, text, dpt); };
-        out(OutSlot::S, params::when<Out::Function>(O::Switch), "Switch", {1, 1});
-        out(OutSlot::S, params::when<Out::Function>(O::Staircase), "Staircase", {1, 1});
-        out(OutSlot::S, params::when<Out::Function>(O::Pulse), "Pulse", {1, 1});
-        out(OutSlot::T, params::whenNot<Out::Function>(O::Disabled), "Status", {1, 1});
-        out(OutSlot::K, params::when<Out::Lock>(Use::Enabled), "Lock (1 = locked)", {1, 1});
+                             application::DptDescriptor dpt) { list.add(outPort(ch, slot), ch, visible, text, dpt); };
+        out(OutSlot::S, params::when<Out::Function>(O::Switch), "Switch", application::dpt::Switch::descriptor);
+        out(OutSlot::S, params::when<Out::Function>(O::Staircase), "Staircase", application::dpt::Switch::descriptor);
+        out(OutSlot::S, params::when<Out::Function>(O::Pulse), "Pulse", application::dpt::Switch::descriptor);
+        out(OutSlot::T, params::whenNot<Out::Function>(O::Disabled), "Status", application::dpt::Switch::descriptor);
+        out(OutSlot::K, params::when<Out::Lock>(Use::Enabled), "Lock (1 = locked)", application::dpt::Switch::descriptor);
         if (kOutputForced) {
-            out(OutSlot::F, params::whenNot<Out::Function>(O::Disabled), "Forced operation", {2, 1});
+            out(OutSlot::F, params::whenNot<Out::Function>(O::Disabled), "Forced operation", application::dpt::SwitchControl::descriptor);
         }
-        if (kOutputScenes) out(OutSlot::V, kSwitchingFunctions, "Scene", {18, 1});
-        if (kOutputValve) out(OutSlot::V, params::when<Out::Function>(O::Valve), "Control value", {5, 1});
+        if (kOutputScenes) out(OutSlot::V, kSwitchingFunctions, "Scene", application::dpt::SceneControl::descriptor);
+        if (kOutputValve) out(OutSlot::V, params::when<Out::Function>(O::Valve), "Control value", application::dpt::Percent::descriptor);
     }
-    list.add(kCentralPort, 0, {}, "Switch", {1, 1});
-    list.add(kInOperationPort, 0, params::whenNot<Dev::Heartbeat>(0), "In operation", {1, 2});
+    list.add(kCentralPort, 0, {}, "Switch", application::dpt::Switch::descriptor);
+    list.add(kInOperationPort, 0, params::whenNot<Dev::Heartbeat>(0), "In operation", application::dpt::BoolValue::descriptor);
     return list;
 }
 
