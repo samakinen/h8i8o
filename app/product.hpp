@@ -465,6 +465,7 @@ inline constexpr auto kProduct = makeCommissionedProduct<kParameters>(
             .firmwareRevision = 4,
             .maxApduLength = 55,      // CONFIG_KNX_MAX_APDU_LENGTH in knx.defconfig
             .hardwareSerialNumber = CONFIG_H8I8O_HARDWARE_SERIAL,
+            .orderNumber = CONFIG_H8I8O_PRODUCT_KEY,  // 10 characters at most: PID_ORDER_INFO
         },
         PersistencePolicy{
             .namespacePrefix = "h8i8o",
@@ -480,6 +481,8 @@ inline constexpr auto kProduct = makeCommissionedProduct<kParameters>(
             .groupKeyTableEntries = 64,
             .p2pKeyTableEntries = 2,
         }));
+
+static_assert(sizeof(CONFIG_H8I8O_PRODUCT_KEY) - 1 <= 10, "the order number does not fit PID_ORDER_INFO");
 
 // ── Object views: what ETS shows (export data, never linked) ─────────────────
 
