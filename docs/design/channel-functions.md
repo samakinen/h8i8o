@@ -107,7 +107,8 @@ uses some of them; ETS shows only those, each with the text and datapoint type o
 | Central switch | 1 bit | C W | Outputs whose "Central switch" is on follow it |
 | In operation | 1 bit | C R T | Sends 1 every heartbeat period |
 
-Object numbers follow the channel: input *n* (0-based) has its slots at `n × slots + slot`, the
+Object numbers start at 1 and follow the channel: input *n* (0-based) has its slots at
+`1 + n × slots + slot`, the
 outputs follow the inputs, the device objects come last. A function change never renumbers an
 object. A slot that a build leaves out (§3.5) is not declared, so object numbers differ between
 variants; variants are different application programs anyway.

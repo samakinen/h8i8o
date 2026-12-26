@@ -1,6 +1,6 @@
 # The ETS application
 
-What the device does on the KNX bus, and how ETS configures it. Application version 6, in two
+What the device does on the KNX bus, and how ETS configures it. Application version 7, in two
 build variants ([firmware.md](firmware.md#build-variants)):
 
 | Variant | Application | KNX Data Secure | Functions |
@@ -26,9 +26,12 @@ them ETS shows, and as what, depends on the function (tables below).
 
 | Objects | `standard` | `extended` |
 |---|---|---|
-| Input *n* (1–8) | 5(*n*−1) … +4: A, B, C, D, Lock | 6(*n*−1) … +5: A, B, C, D, E, Lock |
-| Output *n* (1–8) | 40 + 4(*n*−1) … +3: Switch, Status, Lock, V | 48 + 5(*n*−1) … +4: Switch, Status, Lock, Forced, V |
-| Central switch, In operation | 72, 73 | 88, 89 |
+| Input *n* (1–8) | 1 + 5(*n*−1) … +4: A, B, C, D, Lock | 1 + 6(*n*−1) … +5: A, B, C, D, E, Lock |
+| Output *n* (1–8) | 41 + 4(*n*−1) … +3: Switch, Status, Lock, V | 49 + 5(*n*−1) … +4: Switch, Status, Lock, Forced, V |
+| Central switch, In operation | 73, 74 | 89, 90 |
+
+The flags and the priority of an object can be changed in ETS; the download puts them into the
+device.
 
 The device holds up to 64 group addresses and 96 associations.
 
@@ -269,12 +272,13 @@ Erasing the whole flash with the debug probe and programming the firmware again 
 device loses its sequence number and makes a new Factory Tool Key, so it has a new device
 certificate, and ETS must be given the new one.
 
-### Updating from application version 5
+### Updating from application version 5 or 6
 
-Version 6 has the same objects and parameters; its product file also states the default content
-of the parameter memory. The device keeps its address, links and parameters through the firmware
-update. Import the new product file, change the device's application program in the ETS project
-to version 6 and download it.
+Version 7 numbers the objects from 1; they were numbered from 0. The stored commissioning is
+discarded, so the device starts **uncommissioned** after the firmware update: address 15.15.255, no
+tables. Its device certificate and its stored output states survive. Import the new product file,
+change the application program in the ETS project to version 7, check the links, program the
+individual address with the programming button and download the application.
 
 ### Updating from application version 4
 

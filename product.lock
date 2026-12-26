@@ -1,12 +1,12 @@
 {
   "h8i8o_extended": {
     "application": "M-00FA_A-0002",
-    "content": "sha256:6a30f0edbc490efffee36da93e770396a065a9b2bacfb937370ac73f73455dbe",
-    "version": 6
+    "content": "sha256:0badd6ac3ce443505a1f4585b34a4365b8127368f77c9d77c48f98442b6e4bf2",
+    "version": 7
   },
   "h8i8o_standard": {
     "application": "M-00FA_A-0001",
-    "content": "sha256:25e98392b58f743fc88c1a2e75935d831c6387ccbe906c6c25a6aa4580e43dca",
-    "version": 6
+    "content": "sha256:6ee6db97e689638b9d65dcd53f8cbaa6a9cc47bdfebc1bb7da8db0fafc7ef93e",
+    "version": 7
   }
 }
