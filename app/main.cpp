@@ -1103,6 +1103,7 @@ using Backend = knx::physical::TpUartMediumBackend;
     reservePolicies(*app);
     g_policiesDue = false;
     g_inputs.stable = g_inputs.candidate = readLogicalInputs();
+    for (unsigned ch = 0; ch < kChannels; ++ch) g_in[ch].start(((g_inputs.stable >> ch) & 1u) != 0u);
     g_flashLog.setEraseGuard(backend);
     knx::heap::lock();
 
@@ -1131,7 +1132,14 @@ template <typename App>
     if (!step.startedSending) return;
     rlog() << "sending";
     if (!step.firstSinceStart) return;
-    for (unsigned ch = 0; ch < kChannels; ++ch) g_in[ch].sendAfterStart(((g_inputs.stable >> ch) & 1u) != 0u, sink);
+    for (unsigned ch = 0; ch < kChannels; ++ch) {
+        g_in[ch].sendAfterStart(((g_inputs.stable >> ch) & 1u) != 0u, sink);
+        // Cyclic sending does not wait for the first change of the contact.
+        (void)app.setValue(inPort(ch, InSlot::A), g_in[ch].a());
+#if H8I8O_INPUT_COUNTER
+        (void)app.setValue(inPort(ch, InSlot::E), g_in[ch].units());
+#endif
+    }
     if (g_config.heartbeatS != 0u) (void)app.publish(kInOperationPort, true);
 }
 

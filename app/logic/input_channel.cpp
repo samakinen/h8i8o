@@ -202,6 +202,13 @@ void InputChannel::count(InputSink& sink)
     send(InObject::E, now, sink);
 }
 
+void InputChannel::start(bool active)
+{
+    if (_config.function != InputFunction::Switch) return;
+    const EdgeAction action = active ? _config.onClose : _config.onOpen;
+    if (action == EdgeAction::On || action == EdgeAction::Off) _a = action == EdgeAction::On;
+}
+
 void InputChannel::sendAfterStart(bool active, InputSink& sink)
 {
     if (!_config.sendAfterStart || _locked) return;

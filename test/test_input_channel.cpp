@@ -385,6 +385,24 @@ TEST(send_after_start_sends_the_level_of_a_switch)
     CHECK(open.out.sent == (std::vector<Sent>{{InObject::A, 0}}));
 }
 
+TEST(a_switch_has_the_state_of_its_contact_from_the_start)
+{
+    InputConfig c = function(InputFunction::Switch);
+    Rig closed(c);
+    closed.ch.start(true);
+    CHECK(closed.ch.a());
+    c.onClose = EdgeAction::Off;
+    c.onOpen = EdgeAction::On;
+    Rig inverted(c);
+    inverted.ch.start(false);
+    CHECK(inverted.ch.a());
+    c.onClose = EdgeAction::Toggle;
+    Rig toggle(c);
+    toggle.ch.start(true);
+    CHECK(!toggle.ch.a());
+    CHECK(closed.out.sent.empty() && inverted.out.sent.empty());
+}
+
 TEST(send_after_start_skips_toggles_and_disabled_option)
 {
     InputConfig c = function(InputFunction::Switch);

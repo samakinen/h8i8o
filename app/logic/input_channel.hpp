@@ -81,6 +81,9 @@ public:
     /// E was written from the bus: the count, in units.
     void writeCount(uint32_t units);
 
+    /// Once at start, before anything is sent: a switch has the state its
+    /// contact stands for, so that a read is answered correctly at once.
+    void start(bool active);
     /// Once, when the device starts sending after a start: "Send after start".
     void sendAfterStart(bool active, InputSink& sink);
 
