@@ -46,7 +46,7 @@ h8i8o_usart1_stats_t h8i8o_usart1_stats(void);
 #define H8I8O_TRACE 0 /* the build option of the same name (CMakeLists.txt) */
 #endif
 #if H8I8O_TRACE
-#define H8I8O_USART1_TRACE_ENTRIES 768u
+#define H8I8O_USART1_TRACE_ENTRIES 384u
 #define H8I8O_USART1_TRACE_MARK 0x8000u
 #define H8I8O_USART1_TRACE_TX 0x4000u
 

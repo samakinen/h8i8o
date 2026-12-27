@@ -55,7 +55,7 @@ Build options (`cmake -D<option>=...`):
 | Option | Default | Effect |
 |---|---|---|
 | `H8I8O_VARIANT` | `standard` | The build variant (above) |
-| `H8I8O_TRACE` | `OFF` | The host link trace (below): every octet to and from the TP-UART2 over RTT. Costs about 3.2 KiB of RAM (the trace ring and a 2 KiB RTT buffer instead of 512 B) |
+| `H8I8O_TRACE` | `OFF` | The host link trace (below): every octet to and from the TP-UART2 over RTT. Costs about 1.4 KiB of RAM (the trace ring and a 1 KiB RTT buffer instead of 512 B) |
 | `H8I8O_LTO` | `ON` | Link-time optimisation |
 
 The RTT bus test generator (`b`, `x`) is the Kconfig option `CONFIG_H8I8O_BUS_TEST`, off in
@@ -148,11 +148,11 @@ The stack peak was 3,372 B of the 5,120 B reserve. The `extended` heap is still 
 the parameter image).
 
 Version 4 (Data Secure, before the channel functions), measured on the board: image
-118,396 B, static RAM 1,304 B (4,504 B with `H8I8O_TRACE`), 9,744 B of heap, and a 3,388 B
+118,396 B, static RAM 1,304 B, 9,744 B of heap, and a 3,388 B
 stack peak after a secure download and secured group traffic (application version 3, without
 Data Secure: 7,660 B and 1,760 B). Secured telegrams account for the difference, hence the
-5 KiB reserve. With `H8I8O_TRACE` the `standard` variant has about 3 KB less room for the
-heap than above, which may not be enough: build the trace into `extended`, or measure.
+5 KiB reserve. `H8I8O_TRACE` takes about 1.4 KB of the room for the heap, and the `standard`
+variant starts and runs with it.
 
 The stack grows down towards the start of RAM. One that overflows its reserve runs into the
 reserved addresses below `0x2000_0000` and faults; the watchdog resets the device, and the

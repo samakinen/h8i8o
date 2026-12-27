@@ -6,7 +6,7 @@
 
 #ifndef RTT_UP_SIZE
 #if H8I8O_TRACE
-#define RTT_UP_SIZE 2048u /* room for the host link trace during an ETS download */
+#define RTT_UP_SIZE 1024u /* the host link trace too; with Data Secure the heap leaves no room for more */
 #else
 #define RTT_UP_SIZE 512u /* the log alone */
 #endif

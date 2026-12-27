@@ -98,8 +98,8 @@ to reach than the bus itself.
 
 The stack reserve went from 3 to 5 KiB: a secured telegram puts about 1.6 KiB of buffers on
 the stack in the CCM and around it (KNstaX D7 would remove most of them), more than the old
-reserve held. With the trace build (`H8I8O_TRACE`) static RAM is 4.5 KB plus the stack, which
-leaves about 10.8 KB for the heap: enough, but with only about 1 KB of margin.
+reserve held. The trace build (`H8I8O_TRACE`) takes about 1.4 KB more,
+which the heap can spare.
 
 ## Open points
 
