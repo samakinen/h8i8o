@@ -150,9 +150,9 @@ using InA = StateInOutPort<P, Key, Name, application::dpt::Switch, false>;
 template <Port P, FixedString Key, FixedString Name>
 using InB = StatePort<P, Key, Name, application::dpt::Switch, false>;
 template <Port P, FixedString Key, FixedString Name>
-using InC = StatePort<P, Key, Name, application::dpt::Dimming, false>;
+using InC = StatePort<P, Key, Name, application::dpt::ControlDimming, false>;
 template <Port P, FixedString Key, FixedString Name>
-using InD = StatePort<P, Key, Name, application::dpt::Level, false>;
+using InD = StatePort<P, Key, Name, application::dpt::Value1Ucount, false>;
 template <Port P, FixedString Key, FixedString Name>
 using InE = StateInOutPort<P, Key, Name, application::dpt::Unsigned32, false>;
 template <Port P, FixedString Key, FixedString Name>
@@ -164,7 +164,7 @@ using OutT = StatePort<P, Key, Name, application::dpt::Switch, false>;
 template <Port P, FixedString Key, FixedString Name>
 using OutF = CommandPort<P, Key, Name, application::dpt::Controlled1Bit>;
 template <Port P, FixedString Key, FixedString Name>
-using OutV = CommandPort<P, Key, Name, application::dpt::Level>;
+using OutV = CommandPort<P, Key, Name, application::dpt::Value1Ucount>;
 
 // One channel's ports, in object number order. n is the 1-based channel.
 #if H8I8O_INPUT_DIMMING
@@ -521,20 +521,20 @@ consteval ObjectViewList buildObjectViews()
         in(InSlot::B, F::ShortLong, "Long press", application::dpt::Switch::descriptor);
         if (kInputDimming) {
             in(InSlot::A, F::Dimming, "Switch", application::dpt::Switch::descriptor);
-            in(InSlot::C, F::Dimming, "Dimming", application::dpt::Dimming::descriptor);
+            in(InSlot::C, F::Dimming, "Dimming", application::dpt::ControlDimming::descriptor);
         }
         if (kInputShutter) {
             in(InSlot::A, F::Shutter, "Move", application::dpt::UpDown::descriptor);
             in(InSlot::B, F::Shutter, "Stop/step", application::dpt::Step::descriptor);
         }
         if (kInputValue) {
-            in(InSlot::D, F::Value, "Value", application::dpt::Level::descriptor);
-            in(InSlot::D, F::Percent, "Percentage", application::dpt::Percent::descriptor);
+            in(InSlot::D, F::Value, "Value", application::dpt::Value1Ucount::descriptor);
+            in(InSlot::D, F::Percent, "Percentage", application::dpt::Scaling::descriptor);
             in(InSlot::D, F::Scene, "Scene", application::dpt::SceneControl::descriptor);
         }
         if (kInputCounter) {
             in(InSlot::E, F::Counter, "Pulses", application::dpt::Value4Ucount::descriptor);
-            in(InSlot::E, F::EnergyCounter, "Energy", application::dpt::Energy::descriptor);
+            in(InSlot::E, F::EnergyCounter, "Energy", application::dpt::ActiveEnergy::descriptor);
         }
         list.add(inPort(ch, InSlot::L), ch, params::when<In::Lock>(Use::Enabled), "Lock (1 = locked)", application::dpt::Switch::descriptor);
 
@@ -549,10 +549,10 @@ consteval ObjectViewList buildObjectViews()
             out(OutSlot::F, params::whenNot<Out::Function>(O::Disabled), "Forced operation", application::dpt::SwitchControl::descriptor);
         }
         if (kOutputScenes) out(OutSlot::V, kSwitchingFunctions, "Scene", application::dpt::SceneControl::descriptor);
-        if (kOutputValve) out(OutSlot::V, params::when<Out::Function>(O::Valve), "Control value", application::dpt::Percent::descriptor);
+        if (kOutputValve) out(OutSlot::V, params::when<Out::Function>(O::Valve), "Control value", application::dpt::Scaling::descriptor);
     }
     list.add(kCentralPort, 0, {}, "Switch", application::dpt::Switch::descriptor);
-    list.add(kInOperationPort, 0, params::whenNot<Dev::Heartbeat>(0), "In operation", application::dpt::BoolValue::descriptor);
+    list.add(kInOperationPort, 0, params::whenNot<Dev::Heartbeat>(0), "In operation", application::dpt::Bool::descriptor);
     return list;
 }
 

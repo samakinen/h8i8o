@@ -555,7 +555,7 @@ auto outputStatus(unsigned ch) { return [ch]() -> bool { return g_out[ch].on(); 
 auto outputLock(unsigned ch) { return [ch](bool locked) { g_out[ch].lock(locked, board_millis()); }; }
 #if H8I8O_OUTPUT_FORCED
 auto outputForced(unsigned ch) {
-    return [ch](knx::application::Dpt2Value value) { g_out[ch].forced(value.control, value.value, board_millis()); };
+    return [ch](knx::application::value::Controlled value) { g_out[ch].forced(value.control, value.value, board_millis()); };
 }
 #endif
 #if H8I8O_OUTPUT_V
@@ -609,8 +609,8 @@ public:
 #if H8I8O_INPUT_DIMMING
             case InObject::C:
                 result = _app.publish(inPort(channel, InSlot::C),
-                                      knx::application::Dpt3Value{(value & 0x8u) != 0u,
-                                                                  static_cast<uint8_t>(value & 0x7u)});
+                                      knx::application::value::ControlledStep{(value & 0x8u) != 0u,
+                                                                               static_cast<uint8_t>(value & 0x7u)});
                 break;
 #endif
 #if H8I8O_INPUT_VALUE
