@@ -13,7 +13,7 @@ CONFIG_KNX_ASSOCIATION_TABLE_ENTRIES=96
 # (docs/data-secure.md). app/product.hpp declares the same maxApduLength.
 CONFIG_KNX_MAX_APDU_LENGTH=55
 
-# KNX Data Secure (application version 4, docs/data-secure.md). The software
+# KNX Data Secure (docs/data-secure.md). The software
 # AES: the GD32F103 has no AES block and the build has no crypto library.
 CONFIG_KNX_ENABLE_SECURITY=y
 CONFIG_KNX_AES_BACKEND_SOFTWARE=y

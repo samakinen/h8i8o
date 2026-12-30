@@ -10,7 +10,7 @@
 # KNSTAX_DIR may point at another KNstaX checkout; the default is the
 # submodule. H8I8O_VARIANT picks the build variant: standard (the default,
 # with KNX Data Secure) or extended (every function, without Data Secure), or
-# a path to a variant file of your own (docs/design/channel-functions.md §3.5).
+# a path to a variant file of your own (docs/firmware.md, "Build variants").
 
 cmake_minimum_required(VERSION 3.21)
 project(h8i8o LANGUAGES C CXX)

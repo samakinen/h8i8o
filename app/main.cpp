@@ -11,7 +11,7 @@
  * until the next interrupt.
  *
  * Channels: what each input and output does is the channel logic's
- * (app/logic, docs/design/channel-functions.md). This file is the glue: it
+ * (app/logic, docs/firmware.md, "Channel functions"). This file is the glue: it
  * decodes the parameters into the logic's configuration, binds the objects to
  * it, turns what it sends into telegrams, drives the pins from what it says,
  * and keeps the output states and the counters in flash.
@@ -473,7 +473,7 @@ void restoreOutputs(uint32_t now) {
 
 // ── Counters across a restart ───────────────────────────────────────────────
 // Stored when SAVE warns, before a planned restart, and every 15 minutes
-// while a count changed (docs/design/channel-functions.md §3.6).
+// while a count changed (docs/firmware.md, "Persistence").
 
 #if H8I8O_INPUT_COUNTER
 constexpr uint32_t kCounterSaveMs = 15u * 60u * 1000u;

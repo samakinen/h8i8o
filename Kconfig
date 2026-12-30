@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # H8i8o application options. A build variant (variants/<name>.defconfig) sets
 # them together with the KNstaX options it needs (CONFIG_KNX_*); see
-# cmake/h8i8o_variant.cmake and docs/design/channel-functions.md §3.5.
+# cmake/h8i8o_variant.cmake and docs/firmware.md, "Build variants".
 #
 # The firmware and the ETS product file are built from the same variant, so a
 # function is offered in ETS exactly when the firmware has it.

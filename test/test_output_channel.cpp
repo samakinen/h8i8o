@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Timelines for the output functions (docs/design/channel-functions.md §5):
+// Timelines for the output functions (docs/application.md, "Outputs"):
 // commands and milliseconds in, the output and its status out.
 
 #include "check.hpp"

@@ -40,9 +40,11 @@ in full.
 
 ## Status and limitations
 
-The firmware runs on a V0.8 board on a live bus: ETS6 imports the product, programs the
-address, downloads the application and parameters, and the inputs and outputs work through
-group telegrams. Before you use it, note that:
+The `standard` variant runs on a V0.8 board on a live bus and has been commissioned with ETS6,
+with and without KNX Data Secure: address by programming button and by serial number, full and
+partial downloads, group communication, object flags and priorities set in ETS, restarts and
+bus power cuts. [docs/application.md](docs/application.md#what-has-been-checked-on-the-board)
+lists what has been checked on the board. Before you use it, note that:
 
 - **Not a certified KNX product.** It uses KNstaX's example manufacturer ID 0x00FA, which
   belongs to the KNX Association (ETS shows that name). It is not registered or certified.
@@ -51,16 +53,11 @@ group telegrams. Before you use it, note that:
   pin map and are assumed to behave the same. The ratings of the input and output stages, and
   what the I/O board connects to them, are not characterised: check yours before connecting
   loads, especially mains loads.
-- **Application version 5 has run on the board with ETS6** (`standard`): the import, secure
-  commissioning, full and partial downloads, inputs and outputs on secured and plain group
-  addresses, and both restart states after a bus power cut. Of the channel functions only the
-  default ones (Switch) were operated there; the others are tested on the host
-  ([docs/application.md](docs/application.md#checking-a-download-on-the-board)). The
-  `extended` variant has not been downloaded with ETS6.
-- KNX Data Secure (application version 4) has run on the board with ETS6 (secure
-  commissioning, a secured download, secured group communication). It protects the bus, not a
-  device in someone's hands; [docs/data-secure.md](docs/data-secure.md) explains that and lists
-  what is open.
+- **Not every channel function has been operated on the board.** The Switch functions of the
+  inputs and outputs have; the others are tested on the host.
+- **The `extended` variant has not been downloaded with ETS6.**
+- KNX Data Secure protects the bus, not a device in someone's hands
+  ([docs/data-secure.md](docs/data-secure.md#what-data-secure-protects)).
 - Programming the firmware destroys the factory firmware for good (see below).
 
 ## Repository layout
@@ -203,15 +200,9 @@ Details: [docs/application.md](docs/application.md#commissioning-with-ets6).
 
 The module's hardware allows considerably more than this firmware does. Candidates:
 
-- **Input functions** beyond Switch: toggle on press, short and long press, double click,
-  dimming (DPT 3.007), shutter (DPT 1.008/1.007), sending fixed values and scenes; a lock
-  object per input; sending the state after bus voltage recovery, with a delay; cyclic
-  sending.
-- **Output functions**: switch-on and switch-off delays, staircase timer, lock and forced
-  control, "on" or "off" after bus voltage recovery and after an ETS download, a central
-  switch object, scenes, an inverted or cyclic status.
-- **Device**: LED patterns for "not loaded" and "transceiver not ready", an "in operation"
-  heartbeat object.
+- **Shutter actuator outputs**: two outputs as an interlocked up/down pair with a running time.
+  Needs a bench test of the output stage first.
+- LED patterns for "not loaded" and "transceiver not ready".
 - The DIAUX and AUX signals, once their electrical function is known.
 - Moving the board support onto KNstaX's GD32F1 reference port (`ports/gd32f1`), which
   covers the same MCU.

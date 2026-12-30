@@ -84,8 +84,8 @@ our board: DPIDR `0x1ba01477`, CPUID `0x412fc231` (Cortex-M3 r2p1), DBGMCU_IDCOD
   framing error while the chip resets.
 - `U_State.req` is answered with `07` (no error flags) after about 1.4 ms.
 - `U_ProductID.req` is answered with `41`.
-- `U_SetAddress` is `28h` followed by the address (the TP-UART2 manual's `F1h` is not
-  accepted by this chip).
+- `U_SetAddress` is `28h` followed by the address. (`F1h`, the NCN5120's request, is not
+  accepted by this chip.)
 - The chip echoes the frames the device sends before the `L_Data.con`.
 - Once it has an individual address, the chip acknowledges every group telegram on the line
   by itself, as most KNX devices do.

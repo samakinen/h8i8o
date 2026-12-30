@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Build variants (docs/design/channel-functions.md §3.5).
+# Build variants (docs/firmware.md, "Build variants").
 #
 #   include(cmake/h8i8o_variant.cmake)
 #   h8i8o_variant(${H8I8O_VARIANT})            # before knx_configure()

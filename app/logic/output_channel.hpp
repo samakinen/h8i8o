@@ -3,7 +3,7 @@
  * @file output_channel.hpp
  * @brief One output's function: what it should be, given what it was told
  *
- * Two layers (docs/design/channel-functions.md §5):
+ * Two layers (docs/application.md, "Outputs"):
  *
  * - the function's own state, which commands, scenes and control values
  *   drive: a switch with delays, a staircase timer, a pulse, a valve's duty

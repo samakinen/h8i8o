@@ -1,14 +1,9 @@
 # KNX Data Secure on the H8i8o
 
-Status, 23 November 2026: **on in application version 4** and run on the board with ETS6:
-secure commissioning with the device certificate, a full secured download, and secured group
-communication in both directions. The figures below are measured.
-
-KNstaX implements Data Secure and has run it against ETS6 on ESP32. What it took to run it on a
-small part is in KNstaX's
-[docs/design/data-secure-small-target.md](../external/KNstaX/docs/design/data-secure-small-target.md).
-This document covers the board: what is in the firmware, how to commission it, and what is
-still open.
+The `standard` variant is a KNX Data Secure device. The `extended` variant is a plain one.
+How KNstaX implements Data Secure, and what it keeps in flash, is in its
+[Data Secure reference](../external/KNstaX/docs/reference/data_secure.md). This document covers
+the board: what is in the firmware, how to commission it, and its limits.
 
 ## What the firmware does
 
@@ -70,6 +65,16 @@ Keep the device certificate with the device, and out of version control (the rep
 ignores `h8i8o-*.cert.txt`): it is the key to the device until ETS has installed its own, and
 again after a factory reset.
 
+## What has been checked
+
+On the board with ETS6: secure commissioning with the device certificate, with the address
+assigned by programming button and by serial number; full and partial secured downloads; secured
+group communication in both directions, including the central switch; and a bus power cut, after
+which communication and downloads carried on with the keys and sequence numbers the device had
+stored. Plain group writes to secured addresses, plain reads and plain management access are
+refused. With BusForge: the log of refused telegrams, which survives a restart, and a factory
+reset out of a secured state, which keeps the device certificate.
+
 ## What Data Secure protects
 
 Data Secure protects the bus: telegrams are authenticated, and encrypted where ETS sets it, so
@@ -89,28 +94,16 @@ to reach than the bus itself.
 
 ## Memory
 
-| | Application version 3 | Version 4, Data Secure |
-|---|---:|---:|
-| Flash (120 KiB image region = 122,880 B) | 95,756 B | 118,396 B (4,484 B free) |
-| Static RAM | 1,208 B + 3 KiB stack | 1,304 B + 5 KiB stack |
-| Heap after start | 7,660 B | 9,744 B |
-| Stack peak | 1,760 B | 3,388 B (secure download and secured group traffic) |
+The `standard` image, Data Secure included, takes 114,380 B of the 120 KiB image region. A
+secured telegram puts about 1.6 KiB of buffers on the stack in and around the CCM, which is why
+the stack reserve is 5 KiB; the highest peak seen on the board is 3,576 B. The key tables are in
+static storage. [firmware.md](firmware.md#memory) has the whole account.
 
-The stack reserve went from 3 to 5 KiB: a secured telegram puts about 1.6 KiB of buffers on
-the stack in the CCM and around it (KNstaX D7 would remove most of them), more than the old
-reserve held. The trace build (`H8I8O_TRACE`) takes about 1.4 KB more,
-which the heap can spare.
+## Limits
 
-## Open points
-
-- **Flash.** Application version 5 leaves 1,848 B of the image region free in the `standard`
-  variant (less with Ubuntu's toolchain), and leaves the pulse counters, output scenes and
-  forced operation out for lack of room; the `extended` variant has every function and no
-  Data Secure ([firmware.md](firmware.md#memory)). A feature that needs more has to make room
-  first, or go into `extended` only.
 - **The noise source** is the ADC's conversion noise at the shortest sampling time. Its
   entropy has not been measured on the board; the start counter keeps the S-A_Sync random
   from repeating either way, but the FDSK's unpredictability rests on the noise.
 - **A sender outside the Security Individual Address Table** takes one of 16 slots; when they
-  are full its secured telegrams are refused (design D5 in KNstaX). ETS is expected to list
-  every partner in the table; watch for `InvalidSender` in the log.
+  are full its secured telegrams are refused, with `InvalidSender` in the log. ETS lists the
+  partners of a project in the table.

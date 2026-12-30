@@ -8,7 +8,7 @@
  * tested on the host too.
  *
  * The values are what ETS writes into the parameter image. Never renumber one
- * without a new application version (docs/design/channel-functions.md).
+ * without a new application version (docs/application.md).
  */
 
 #pragma once

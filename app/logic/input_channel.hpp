@@ -6,7 +6,7 @@
  * Driven by the debounced contact (edge()), the 1 ms tick (tick()) and the
  * objects the bus writes (writeA(), writeLock(), writeCount()). What it sends
  * goes to an InputSink as (channel, object, value); the glue turns that into
- * a telegram. docs/design/channel-functions.md §4 describes the functions.
+ * a telegram. docs/application.md, "Inputs", describes the functions.
  *
  * No KNstaX, no hardware: tested on the host (test/).
  */
@@ -19,7 +19,7 @@
 
 namespace h8i8o {
 
-/// The objects of an input (docs/design/channel-functions.md §3.2). The lock
+/// The objects of an input (docs/firmware.md, "Channel functions"). The lock
 /// object L only receives, so it is not here.
 enum class InObject : uint8_t {
     A,  ///< 1 bit: switch, short press, dimming switch, shutter move

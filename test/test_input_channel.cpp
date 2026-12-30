@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Timelines for the input functions (docs/design/channel-functions.md §4):
+// Timelines for the input functions (docs/application.md, "Inputs"):
 // contact edges and milliseconds in, telegrams out.
 
 #include "check.hpp"

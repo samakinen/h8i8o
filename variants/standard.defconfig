@@ -1,10 +1,7 @@
-# The standard variant: KNX Data Secure, and the functions that fit next to it
-# with room to spare. docs/design/channel-functions.md §9 has the figures:
-# with every function the image is 384 B over the 120 KiB region with the Arm
-# GNU Toolchain, and Ubuntu's toolchain (tools/docker) builds about 1.2 KB
-# larger. Left out, the most specialised and the largest first: the pulse
-# counters (about 1.1 KB), output scenes (about 0.8 KB) and forced operation
-# (about 0.3 KB). The extended variant has them.
+# The standard variant: KNX Data Secure and the common functions. The pulse
+# counters, output scenes and forced operation are left out to keep flash and
+# RAM free (docs/firmware.md, "Build variants" has what each costs). The
+# extended variant has them.
 #
 # CONFIG_KNX_* lines go to KNstaX on top of knx.defconfig, CONFIG_H8I8O_* lines
 # to the H8i8o Kconfig. A function left out here is not offered in ETS either.

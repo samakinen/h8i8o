@@ -10,7 +10,7 @@ How the firmware is built and how it runs. For what it does on the bus, see
 | `app/product.hpp` | The product: communication objects, parameters, object views, identity. Both the firmware and the ETS product file are built from it |
 | `app/logic/` | The channel functions: what an input sends and what an output does. No KNstaX, no hardware; host-tested in `test/` |
 | `app/main.cpp` | Start-up, the main loop, the glue between the channel logic, the bus and the pins, persistence of output states and counters, RTT diagnostics |
-| `Kconfig`, `variants/` | The application's build options and the build variants ([design](design/channel-functions.md#35-build-variants-kconfig)) |
+| `Kconfig`, `variants/` | The application's build options and the [build variants](#build-variants) |
 | `cmake/h8i8o_variant.cmake` | Splits a variant into its KNstaX and H8i8o halves and resolves both |
 | `test/` | Host tests of `app/logic` |
 | `bsp/board.c` | Clock, GPIO, time base, unique ID, watchdog, reset. Pin polarities are the constants in `board.h` |
@@ -34,21 +34,35 @@ implements ([ets-product.md](ets-product.md));
 
 ### Build variants
 
-Not every function fits next to Data Secure in the 120 KiB of flash, so the firmware is
-built in variants. A variant is one file, `variants/<name>.defconfig`, with KNstaX options
+Data Secure takes about 20 KiB of flash, so the firmware is built in variants that choose between
+it and the less common functions. A variant is one file, `variants/<name>.defconfig`, with KNstaX options
 (`CONFIG_KNX_*`: Data Secure on or off) and the application's (`CONFIG_H8I8O_*`, declared in
 `Kconfig`: which functions, the product identity). `cmake/h8i8o_variant.cmake` splits it and
 has both halves checked by Kconfig, so a misspelt option fails the configure step.
 
 | Variant | Data Secure | Functions | ETS application |
 |---|---|---|---|
-| `standard` (default) | yes | see the file and [the design](design/channel-functions.md#9-result) | number 1, "H8i8o 8 inputs 8 outputs" |
+| `standard` (default) | yes | all but the counters, output scenes and forced operation | number 1, "H8i8o 8 inputs 8 outputs" |
 | `extended` | no | all | number 2, "H8i8o 8 inputs 8 outputs, extended" |
 
 Choose one with `-DH8I8O_VARIANT=<name>`, or `-DH8I8O_VARIANT=<path>` for a file of your own;
 the build writes the product file of that variant, `h8i8o_<name>`. Each variant is its own application program
 and catalogue product: moving a device from one to the other means flashing the other image
 and replacing the device in the ETS project.
+
+The application's options (`Kconfig`). Turning a function off takes it out of ETS as well:
+
+| Symbol | Default | Effect | In `standard` | Flash |
+|---|---|---|---|---:|
+| `H8I8O_INPUT_DIMMING` | y | Dimming push button; input object C | yes | |
+| `H8I8O_INPUT_SHUTTER` | y | Shutter push button; objects A and B | yes | none, its logic is always compiled |
+| `H8I8O_INPUT_VALUE` | y | Value, percentage and scene; input object D | yes | |
+| `H8I8O_INPUT_COUNTER` | y | Pulse counter and energy meter; input object E; a flash record | no | 1,360 B |
+| `H8I8O_OUTPUT_FORCED` | y | Forced operation; output object Forced | no | 536 B |
+| `H8I8O_OUTPUT_SCENES` | y | Four scenes per output with learning; output object V | no | 836 B |
+| `H8I8O_OUTPUT_VALVE` | y | Heating valve (PWM); output object V | yes | none, its logic is always compiled |
+| `H8I8O_BUS_TEST` | n | The RTT bus test generator (below) | no | |
+| `H8I8O_APPLICATION_NUMBER`, `H8I8O_PRODUCT_KEY`, `H8I8O_PRODUCT_NAME`, `H8I8O_HARDWARE_SERIAL` | | The identity of the variant's product | | |
 
 Build options (`cmake -D<option>=...`):
 
@@ -57,7 +71,6 @@ Build options (`cmake -D<option>=...`):
 | `H8I8O_VARIANT` | `standard` | The build variant (above) |
 | `H8I8O_TRACE` | `OFF` | The host link trace (below): every octet to and from the TP-UART2 over RTT. Costs about 1.4 KiB of RAM (the trace ring and a 1 KiB RTT buffer instead of 512 B) |
 | `H8I8O_LTO` | `ON` | Link-time optimisation |
-
 The RTT bus test generator (`b`, `x`) is the Kconfig option `CONFIG_H8I8O_BUS_TEST`, off in
 both variants: add `CONFIG_H8I8O_BUS_TEST=y` to a variant file of your own for bench work.
 
@@ -93,6 +106,30 @@ should be is read back every millisecond and driven to the pin with the operatin
 applied. The object handlers only feed the logic, so they stay short and run from the
 stack's `loop()`.
 
+## Channel functions
+
+[application.md](application.md) describes what each function does. In the firmware:
+
+- **The logic is separate from the board.** `InputChannel` and `OutputChannel` (`app/logic`) are
+  plain C++ without KNstaX types, GPIO or flash, so the same code runs in the host tests on
+  recorded timelines. `app/main.cpp` turns the ETS parameters into their `InputConfig` and
+  `OutputConfig`, binds the objects and applies the result to the pins.
+- **Objects are slots per value size.** Each channel has a fixed set of objects, one per size its
+  functions need, and a function uses some of them. Changing a function therefore never renumbers
+  an object. A port of one size serves several datapoint types: only ETS has to know whether a
+  1-bit object means a switch (1.001) or an alarm (1.005).
+- **ETS shows an object through views** (`kObjectViews` in `app/product.hpp`): per function, the
+  text and the datapoint type, with a condition on the channel's function parameter. The list
+  goes only into the product file and costs no flash. An ETS condition tests one parameter, so
+  the contact types, Percentage and Energy meter are functions of their own; `behaviourOf()` maps
+  them to the behaviour they share.
+- **Reconfiguring keeps state.** `configure()` replaces a channel's settings and leaves its
+  run-time state alone, because a learned scene goes through the same path as an ETS download.
+- **Conditions are for ETS only.** The firmware branches on the function itself, never on whether
+  a parameter is visible.
+- An object a variant leaves out is not declared, so object numbers differ between the variants,
+  which are different application programs.
+
 ## Start-up
 
 1. `Reset_Handler` drives DO1–DO8 low (inactive) before anything else: before the clock
@@ -125,34 +162,20 @@ The device is on the bus about 15 ms after reset.
 | Flash | `0x0801_E000` | 8 KiB | Persistence: two banks of four 1 KiB pages |
 | RAM | `0x2000_0000` | 20 KiB | 5 KiB stack at the bottom, then `.data` (with the flash erase routine), `.bss` and the heap |
 
-Use in application version 5, built with Arm GNU Toolchain 13.2.Rel1:
+Use, built with the toolchain image in `tools/docker` (`MinSizeRel`, LTO):
 
 | | `standard` | `extended` |
 |---|---:|---:|
 | Objects | 74 | 90 |
-| Image (of 122,880 B) | 121,032 B (1,848 B free) | 101,048 B (21,832 B free) |
-| Static RAM besides the 5 KiB stack | 2,096 B | 2,040 B |
-| Heap after start | 12,320 B, measured | about 10 KB, **estimated** |
+| Image (of 122,880 B) | 114,380 B (8,500 B free) | 92,472 B (30,408 B free) |
+| Static RAM besides the 5 KiB stack | 2,128 B | 2,072 B |
+| Room for the heap | 13,232 B | 13,288 B |
+| Heap in use after an ETS download | up to 11,468 B, measured | not measured |
+| Stack peak | up to 3,576 B, measured with secured downloads and group traffic | not measured |
 
-Ubuntu's toolchain (the Docker image in `tools/docker`) builds a larger image than the Arm
-GNU Toolchain these figures are from: version 4 was 1,244 B larger there. `standard` keeps
-about 1.8 KB free for that reason; check the `FLASH` line of a Docker build.
-
-The static RAM grew by about 800 B over version 4, almost all of it the channel logic (eight
-inputs and eight outputs). The `standard` heap was measured with `s` on the board after a
-secure ETS6 download and secured group traffic: 12,320 B, of which 12,088 B are taken before
-any download. With a Docker build's 7,248 B of static RAM and stack, that leaves 912 B
-between the heap and the end of RAM, about half what the estimate from version 4 had left.
-The stack peak was 3,372 B of the 5,120 B reserve. The `extended` heap is still an estimate
-(version 4's 9,744 B plus the 50 more objects, their bindings, the transmit policy slots and
-the parameter image).
-
-Version 4 (Data Secure, before the channel functions), measured on the board: image
-118,396 B, static RAM 1,304 B, 9,744 B of heap, and a 3,388 B
-stack peak after a secure download and secured group traffic (application version 3, without
-Data Secure: 7,660 B and 1,760 B). Secured telegrams account for the difference, hence the
-5 KiB reserve. `H8I8O_TRACE` takes about 1.4 KB of the room for the heap, and the `standard`
-variant starts and runs with it.
+`H8I8O_TRACE` takes about 1.4 KB of the room for the heap; the `standard` variant starts and runs
+with it. The Arm GNU Toolchain and Ubuntu's toolchain build images of different sizes, so check
+the `FLASH` line of the build you use.
 
 The stack grows down towards the start of RAM. One that overflows its reserve runs into the
 reserved addresses below `0x2000_0000` and faults; the watchdog resets the device, and the

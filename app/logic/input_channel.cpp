@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * @file input_channel.cpp
- * @brief One input's function (docs/design/channel-functions.md §4)
+ * @brief One input's function (docs/application.md, "Inputs")
  */
 
 #include "logic/input_channel.hpp"

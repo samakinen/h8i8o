@@ -5,13 +5,12 @@ build variants ([firmware.md](firmware.md#build-variants)):
 
 | Variant | Application | KNX Data Secure | Functions |
 |---|---|---|---|
-| `standard` | `M-00FA_A-0001-06`, "H8i8o 8 inputs 8 outputs" | yes | all but the counters, output scenes and forced operation, marked *extended* below |
-| `extended` | `M-00FA_A-0002-06`, "H8i8o 8 inputs 8 outputs, extended" | no | all |
+| `standard` | `M-00FA_A-0001-07`, "H8i8o 8 inputs 8 outputs" | yes | all but the counters, output scenes and forced operation, marked *extended* below |
+| `extended` | `M-00FA_A-0002-07`, "H8i8o 8 inputs 8 outputs, extended" | no | all |
 
 Each input and each output has a **function**, chosen on its parameter page. ETS shows only
 the parameters and objects that function uses, each object with the datapoint type the
-function sends. [design/channel-functions.md](design/channel-functions.md) is the design
-behind it.
+function sends. [firmware.md](firmware.md#channel-functions) describes how the firmware does it.
 
 ## Communication objects
 
@@ -57,8 +56,8 @@ The device holds up to 64 group addresses and 96 associations.
 | Energy meter, Wh (13.010) *extended* | | | E: 13.010 | Counts closings, as energy |
 
 Dimming, shutter, value, percentage, scene and the counters are functions a build variant
-can leave out (Kconfig); `standard` leaves out the counters, for lack of flash next to Data
-Secure.
+can leave out (Kconfig); `standard` leaves out the counters
+([firmware.md](firmware.md#build-variants)).
 
 "Closing" means the contact becomes active, "opening" that it becomes inactive, after the
 contact type is applied.
@@ -89,7 +88,7 @@ contact type is applied.
   written by the bus, so a toggle continues from the state another device reported: link A to
   the actuator's status address as well. A push button that toggles a light is Switch with
   "On closing" = Toggle and "On opening" = Nothing. The defaults send 1 while the contact is
-  closed and 0 while it is open, as the input did before application version 5.
+  closed and 0 while it is open.
 - **Short and long press.** A short press sends on release, before the long time; a long
   press sends as soon as the time is reached, and its release sends nothing.
 - **Dimming.** Short press: one button toggles A; "Brighter" sends on, "Darker" off. Long
@@ -137,7 +136,7 @@ The status object (1.001) reports the output as the switch object means it (oper
 applied). The lock object (1.001, 1 = locked) and, in `extended`, forced operation (2.001)
 exist for every function except Disabled. Forced operation, scenes and the heating valve are
 options a build variant can leave out (Kconfig); `standard` leaves out scenes and forced
-operation, for lack of flash next to Data Secure.
+operation.
 
 ### Parameters
 
@@ -249,13 +248,23 @@ has to be. Without security it is commissioned as above. With it, ETS also needs
 certificate: [data-secure.md](data-secure.md#commissioning-with-ets6). The `extended` variant
 is a plain device.
 
-### Checking a download on the board
+### What has been checked on the board
 
-The functions are host-tested, but each needs checking once on a board with ETS6. For each
-function: download it, operate the input (or send to the output), and compare the RTT log
-(`DI<n> active`, `DO <bits>`) and the telegrams in the ETS group monitor with the tables
-above. After the first download of version 5, `s` shows the heap after start; it must stay below
-the room [firmware.md](firmware.md#memory) gives for it.
+With the `standard` variant, ETS6 and BusForge, on a live TP1 line:
+
+| Area | Checked |
+|---|---|
+| Commissioning | Individual address by programming button and by serial number, full and partial downloads |
+| Inputs | Switch function; "Send after a start" and cyclic sending, with the contact closed at the start |
+| Outputs | Switch function with status, the central switch, both restart states |
+| Object flags and priority from ETS | Transmit flag, priority, read on init, after a download and after a restart |
+| Data Secure | [data-secure.md](data-secure.md#what-has-been-checked) |
+| Restarts | Restart from ETS, bus power cut, factory reset |
+
+The remaining functions are tested on the host only. To check one on a board: download it,
+operate the input (or send to the output), and compare the RTT log (`DI<n> active`,
+`DO <bits>`) and the telegrams in the ETS group monitor with the tables above. `s` shows the
+heap in use; it must stay below the room [firmware.md](firmware.md#memory) gives for it.
 
 ### Factory reset
 
@@ -272,38 +281,11 @@ Erasing the whole flash with the debug probe and programming the firmware again 
 device loses its sequence number and makes a new Factory Tool Key, so it has a new device
 certificate, and ETS must be given the new one.
 
-### Updating from application version 5 or 6
+### Updating the firmware
 
-Version 7 numbers the objects from 1; they were numbered from 0. The stored commissioning is
-discarded, so the device starts **uncommissioned** after the firmware update: address 15.15.255, no
-tables. Its device certificate and its stored output states survive. Import the new product file,
-change the application program in the ETS project to version 7, check the links, program the
-individual address with the programming button and download the application.
-
-### Updating from application version 4
-
-Version 5 adds the functions, the objects and the device parameters. The objects are
-renumbered (each channel's objects are now together), and the stored commissioning has a new
-layout, so the device starts **uncommissioned** after the firmware update: address 15.15.255,
-no tables. Its device certificate (Factory Tool Key) and its stored output states survive.
-
-Import the new product file, change the device's application program in the ETS project to
-version 5 (the `standard` variant keeps application number 1), check the links (inputs and
-outputs keep their meaning with the default functions, but the object numbers change), program
-the individual address with the programming button and download the application.
-
-### Updating from application version 3
-
-Version 4 adds KNX Data Secure; the objects and parameters are the same as in version 3.
-Import the new product file, change the device's application program in the ETS project to
-version 4 and download it. The device keeps its individual address, tables and parameters
-across the firmware update.
-
-### Updating from application version 2
-
-Version 3 adds the "State after a restart" parameter, halves the group address and
-association capacity (64 and 96), and uses extended frames (APDU length 55). Import the new
-product file, change the device's application program in the ETS project to version 3,
-and download it. Until then the device keeps its individual address and tables but starts
-with default parameters, because the stored ones are of the old layout. A device linked to
-more than 64 group addresses, or with more than 96 associations, does not fit version 3.
+Programming a new image keeps the commissioning as long as its product is the same. When the
+application version is higher ([ets-product.md](ets-product.md#when-the-product-changes)), import
+the new product file, change the application program of the device in the ETS project, check the
+links and download the application. If the stored layout changed as well, the device starts
+**uncommissioned** at 15.15.255; program its individual address first. Its device certificate
+(Factory Tool Key) and its stored output states survive in either case.

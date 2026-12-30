@@ -6,11 +6,11 @@
  * The single source of truth for the firmware and the ETS product file
  * (docs/ets-product.md). No hardware or OS dependencies here.
  *
- * docs/design/channel-functions.md is the design; docs/application.md
+ * docs/firmware.md, "Channel functions", is the design; docs/application.md
  * describes the result for ETS users. In short:
  *
  * - Objects. Each channel has a fixed set of object slots, one per size class
- *   its functions need (§3.2): an input A, B (1 bit), C (4 bit), D (1 octet),
+ *   its functions need: an input A, B (1 bit), C (4 bit), D (1 octet),
  *   E (4 octets) and L (lock); an output S (switch), T (status), K (lock),
  *   F (2-bit forced operation) and V (1 octet: scene or control value). Then
  *   the device's central switch and "in operation". A slot whose functions a

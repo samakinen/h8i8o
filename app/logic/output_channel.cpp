@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * @file output_channel.cpp
- * @brief One output's function (docs/design/channel-functions.md §5)
+ * @brief One output's function (docs/application.md, "Outputs")
  */
 
 #include "logic/output_channel.hpp"

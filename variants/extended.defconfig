@@ -1,5 +1,5 @@
 # The extended variant: every function, without KNX Data Secure (which takes
-# about 22 KB of flash). docs/design/channel-functions.md §3.5.
+# about 20 KB of flash). docs/firmware.md, "Build variants".
 #
 # CONFIG_KNX_* lines go to KNstaX on top of knx.defconfig, CONFIG_H8I8O_* lines
 # to the H8i8o Kconfig.
